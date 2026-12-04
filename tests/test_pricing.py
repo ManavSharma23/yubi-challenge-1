@@ -71,3 +71,18 @@ def test_ytm_and_z_spread_round_trip():
     assert risk["macaulay_duration"] > risk["modified_duration"] > 0.0
     assert risk["convexity"] > 0.0
     assert risk["dv01"] > 0.0
+
+
+def test_curve_extrapolation_beyond_last_tenor():
+    market = MarketSnapshot(
+        valuation_date=date(2025, 1, 15),
+        curve_nodes=(CurveNode(1.0, 0.04), CurveNode(5.0, 0.05)),
+    )
+    curve = YieldCurve(market)
+    import numpy as np
+    dfs = curve.discount_factors(np.array([5.0, 10.0, 30.0]))
+    assert np.all(np.isfinite(dfs))
+    assert np.all((dfs > 0.0) & (dfs <= 1.0))
+    # Flat log-DF extrapolation clamps at the last node's DF
+    assert dfs[1] == pytest.approx(dfs[0])
+    assert dfs[2] == pytest.approx(dfs[0])

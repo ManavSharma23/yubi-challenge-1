@@ -16,7 +16,7 @@ Construct a deterministic, stateless, high-throughput bond pricing engine capabl
 The engine exposes a single-command CLI (`python -m src.engine.cli --input data/sample_portfolio.json --output out/valuation_report.json --benchmark --stress-n 10000`). Inputs are validated against strict Pydantic v2 schemas (`PortfolioInputSchema`), and outputs emit per-bond valuation records (`dirty_price`, `accrued_interest`, `clean_price`, `ytm`, `z_spread`, `macaulay_duration`, `modified_duration`, `convexity`, `dv01`, `demanded_quantity`, `clearing_price`, `yield_elasticity`) alongside environment and latency telemetry.
 
 ## 4. System Architecture & Technical Approach
-- **Formulation:** Exact `datetime.date` year fractions ($\tau$), piecewise log-linear discount-factor interpolation ($DF(t) > 0$), present-value discounting ($P_{\text{dirty}} = \sum CF_i \cdot DF(t_i)$), clean/accrued decomposition ($P_{\text{clean}} = P_{\text{dirty}} - AI$), bracketed Brent root-finding (`scipy.optimize.brentq` on $[-0.50, 2.00]$, residual $< 10^{-10}$) for YTM/Z-spread, and constant-elasticity demand $Q(P) = Q_0 (P/P_0)^{-\varepsilon}$ with clearing price $P_{\text{clear}} = P_0 (Q_{\text{target}}/Q_0)^{-1/\varepsilon}$.
+- **Formulation:** Exact `datetime.date` year fractions ($\tau$), piecewise log-linear discount-factor interpolation ($DF(t) > 0$, flat extrapolation beyond the last tenor), present-value discounting ($P_{\text{dirty}} = \sum CF_i \cdot DF(t_i)$), clean/accrued decomposition ($P_{\text{clean}} = P_{\text{dirty}} - AI$), bracketed Brent root-finding (`scipy.optimize.brentq` on $[-0.50, 2.00]$, residual $< 10^{-10}$) for YTM/Z-spread, and constant-elasticity demand $Q(P) = Q_0 (P/P_0)^{-\varepsilon}$ ($\varepsilon > 0$) with clearing price $P_{\text{clear}} = P_0 (Q_{\text{target}}/Q_0)^{-1/\varepsilon}$ and positive yield elasticity $\eta_y = +\varepsilon D_{\text{mod}} y$.
 - **Primitives:** Frozen `@dataclass(frozen=True)` models for thread-safe immutability, `@lru_cache` memoization for schedules and curves, and vectorized NumPy `einsum` batch discounting.
 
 ## 5. Invariants, Concurrency & Edge Conditions
@@ -24,11 +24,11 @@ The engine exposes a single-command CLI (`python -m src.engine.cli --input data/
 - **Edge Cases Tested:** Leap years (Feb 29), month-end clamping (Jan 31 $\to$ Feb 28/29), `Modified Following` month-boundary reversals, short/long stubs, zero-coupon/amortizing/step-up/floating bonds, and 10,000-bond batch parity.
 
 ## 6. Empirical Benchmarks & Performance Metrics
-Measured on macOS (`Darwin 25.6.0`, `Apple M1`, 8-core, `8.0 GB RAM`), Python `3.11.9`, `numpy==1.26.4`, `scipy==1.13.1`, after 1 warmup iteration on the 5-bond diverse portfolio:
-- **Full Pipeline (`N = 100`):** `19.56 ms` (`5,111.53 bonds/sec`, `p50 = 0.1871 ms`, `p95 = 0.1969 ms`, `p99 = 0.2692 ms`).
-- **Full Pipeline (`N = 1,000`):** `197.08 ms` (`5,074.05 bonds/sec`, `p50 = 0.1912 ms`, `p95 = 0.2313 ms`, `p99 = 0.2861 ms`).
-- **Full Pipeline (`N = 10,000`):** `2,582.09 ms` (`3,872.83 bonds/sec`, `p50 = 0.1907 ms`, `p95 = 0.3293 ms`, `p99 = 0.7654 ms`).
-- **Vectorized NumPy Batch (`N = 10,000`):** `1.5993 ms` (`6,252,602.62 bonds/sec`) with $< 10^{-10}$ parity against the scalar pricer.
+Measured via `make bench` on macOS (`Darwin 25.6.0`, `Apple M1`, 8-core, `8.0 GB RAM`), Python `3.11.9`, `numpy==1.26.4`, `scipy==1.13.1`, after 1 warmup iteration on the 5-bond diverse portfolio:
+- **Full Pipeline (`N = 100`):** `19.11 ms` (`5,232.60 bonds/sec`, `p50 = 0.1878 ms`, `p95 = 0.2057 ms`, `p99 = 0.2713 ms`).
+- **Full Pipeline (`N = 1,000`):** `195.12 ms` (`5,125.00 bonds/sec`, `p50 = 0.1890 ms`, `p95 = 0.2456 ms`, `p99 = 0.3070 ms`).
+- **Full Pipeline (`N = 10,000`):** `1,920.02 ms` (`5,208.28 bonds/sec`, `p50 = 0.1876 ms`, `p95 = 0.2159 ms`, `p99 = 0.2691 ms`).
+- **Vectorized NumPy Batch (`N = 10,000`):** `1.6179 ms` (`6,180,790.65 bonds/sec`) with $< 10^{-10}$ parity against the scalar pricer.
 
 ## 7. Trade-Off Analysis & Scalability Limits
 - **Trade-Offs:** LRU-caching immutable schedules/curves trades bounded memory for microsecond lookup speed; Python + NumPy prioritizes auditability and rapid live-defense adaptability over C++/Rust binary ceilings.

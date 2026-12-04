@@ -18,59 +18,49 @@ class HolidayCalendar:
 
     name: str
     holidays: FrozenSet[date] = field(default_factory=frozenset)
+    fixed_holidays: FrozenSet[tuple[int, int]] = field(default_factory=frozenset)
 
     def is_business_day(self, d: date) -> bool:
         """Return True if ``d`` is a weekday (Mon-Fri) and not a holiday."""
-        return d.weekday() < 5 and d not in self.holidays
+        if d.weekday() >= 5:
+            return False
+        if (d.month, d.day) in self.fixed_holidays:
+            return False
+        return d not in self.holidays
 
 
 _CALENDAR_REGISTRY: Dict[str, HolidayCalendar] = {
     "DEFAULT": HolidayCalendar(name="DEFAULT", holidays=frozenset()),
     "TARGET2": HolidayCalendar(
         name="TARGET2",
+        fixed_holidays=frozenset({(1, 1), (5, 1), (12, 25), (12, 26)}),
         holidays=frozenset(
             {
-                date(2025, 1, 1),
                 date(2025, 4, 18),
                 date(2025, 4, 21),
-                date(2025, 5, 1),
-                date(2025, 12, 25),
-                date(2025, 12, 26),
-                date(2026, 1, 1),
                 date(2026, 4, 3),
                 date(2026, 4, 6),
-                date(2026, 5, 1),
-                date(2026, 12, 25),
-                date(2026, 12, 26),
             }
         ),
     ),
     "US_GOVT": HolidayCalendar(
         name="US_GOVT",
+        fixed_holidays=frozenset({(1, 1), (6, 19), (7, 4), (11, 11), (12, 25)}),
         holidays=frozenset(
             {
-                date(2025, 1, 1),
                 date(2025, 1, 20),
                 date(2025, 2, 17),
                 date(2025, 5, 26),
-                date(2025, 6, 19),
-                date(2025, 7, 4),
                 date(2025, 9, 1),
                 date(2025, 10, 13),
-                date(2025, 11, 11),
                 date(2025, 11, 27),
-                date(2025, 12, 25),
-                date(2026, 1, 1),
                 date(2026, 1, 19),
                 date(2026, 2, 16),
                 date(2026, 5, 25),
-                date(2026, 6, 19),
                 date(2026, 7, 3),
                 date(2026, 9, 7),
                 date(2026, 10, 12),
-                date(2026, 11, 11),
                 date(2026, 11, 26),
-                date(2026, 12, 25),
             }
         ),
     ),
