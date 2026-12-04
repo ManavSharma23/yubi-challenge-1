@@ -24,7 +24,7 @@ The engine exposes a single-command CLI (`python -m src.engine.cli --input data/
 - **Edge Cases Tested:** Leap years (Feb 29), month-end clamping (Jan 31 $\to$ Feb 28/29), `Modified Following` month-boundary reversals, short/long stubs, zero-coupon/amortizing/step-up/floating bonds, and 10,000-bond batch parity.
 
 ## 6. Empirical Benchmarks & Performance Metrics
-Measured via `make bench` on macOS (`Darwin 25.6.0`, `Apple M1`, 8-core, `8.0 GB RAM`), Python `3.11.9`, `numpy==1.26.4`, `scipy==1.13.1`, after 1 warmup iteration on the 5-bond diverse portfolio:
+Measured via `make bench` on macOS (`Darwin 25.6.0`, `Apple M1`, 8-core, `8.0 GB RAM`), Python `3.11.9`, `numpy==1.26.4`, `scipy==1.13.1`, after 1 warmup iteration (cycling the 5 distinct sample bond definitions across `N = 100 / 1,000 / 10,000` to measure cache-warm batch throughput):
 - **Full Pipeline (`N = 100`):** `19.11 ms` (`5,232.60 bonds/sec`, `p50 = 0.1878 ms`, `p95 = 0.2057 ms`, `p99 = 0.2713 ms`).
 - **Full Pipeline (`N = 1,000`):** `195.12 ms` (`5,125.00 bonds/sec`, `p50 = 0.1890 ms`, `p95 = 0.2456 ms`, `p99 = 0.3070 ms`).
 - **Full Pipeline (`N = 10,000`):** `1,920.02 ms` (`5,208.28 bonds/sec`, `p50 = 0.1876 ms`, `p95 = 0.2159 ms`, `p99 = 0.2691 ms`).
