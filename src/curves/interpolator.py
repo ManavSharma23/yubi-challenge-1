@@ -55,9 +55,16 @@ class YieldCurve:
 
         if self.snapshot.interpolation == InterpolationMethod.LOG_LINEAR_DF:
             log_df = np.interp(t, self.tenors, self.log_dfs)
-            return np.exp(log_df)
+            dfs = np.exp(log_df)
+            # Hold the last zero rate flat beyond the final curve tenor
+            extrap_mask = t > self.tenors[-1]
+            if np.any(extrap_mask):
+                t_ext = t[extrap_mask]
+                r_last = np.full_like(t_ext, self.rates[-1])
+                dfs[extrap_mask] = self._rates_to_dfs(r_last, t_ext, self.snapshot.compounding)
+            return dfs
 
-        # LINEAR_ZERO
+        # LINEAR_ZERO (np.interp holds rates[-1] flat beyond tenors[-1])
         interp_rates = np.interp(t, self.tenors, self.rates)
         return self._rates_to_dfs(interp_rates, t, self.snapshot.compounding)
 

@@ -26,8 +26,12 @@ def compute_accrued_interest(
         return 0.0
 
     for period in schedule:
-        if period.payment_date == settlement_date or period.accrual_end == settlement_date:
+        if period.payment_date == settlement_date:
             return 0.0
+        if period.accrual_end <= settlement_date < period.payment_date:
+            # Rolled coupon date: coupon is still unpaid, so full period interest has accrued
+            accrued_raw = period.notional_start * period.coupon_rate * period.year_frac
+            return (accrued_raw / term_sheet.face_value) * 100.0
         if period.accrual_start <= settlement_date < period.accrual_end:
             tau_acc = year_fraction(
                 period.accrual_start,
@@ -71,11 +75,9 @@ def extract_future_cash_flows(
         return np.empty(0, dtype=np.float64), np.empty(0, dtype=np.float64)
 
     cfs = np.array([p.total_cash_flow for p in future], dtype=np.float64)
+    # Use a single consistent curve time basis (ACT/365F) separate from coupon accrual day-count
     times = np.array(
-        [
-            year_fraction(settlement_date, p.payment_date, term_sheet.day_count)
-            for p in future
-        ],
+        [(p.payment_date - settlement_date).days / 365.0 for p in future],
         dtype=np.float64,
     )
     return cfs, times

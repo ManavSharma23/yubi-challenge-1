@@ -92,3 +92,48 @@ def test_icma_long_front_stub_splits_reference_periods():
     # 17 / (2 * 182) + 183 / (2 * 183) = 0.046703... + 0.5 = 0.546703...
     expected = (17 / (2 * 182)) + 0.5
     assert sched[0].year_frac == pytest.approx(expected, rel=1e-9)
+
+
+def test_floating_stepup_and_short_back_stub():
+    frn = BondTermSheet(
+        bond_id="FRN-1",
+        issue_date=date(2025, 1, 1),
+        maturity_date=date(2026, 1, 1),
+        face_value=100.0,
+        coupon_type=CouponType.FLOATING,
+        coupon_frequency=2,
+        spread=0.015,
+        roll_rule=RollRule.UNADJUSTED,
+    )
+    frn_sched = generate_schedule(frn, reference_rate=0.04)
+    assert frn_sched[0].coupon_rate == pytest.approx(0.055)
+
+    step = BondTermSheet(
+        bond_id="STEP-1",
+        issue_date=date(2025, 1, 1),
+        maturity_date=date(2027, 1, 1),
+        face_value=100.0,
+        coupon_type=CouponType.STEP_UP,
+        coupon_rate=0.04,
+        coupon_frequency=1,
+        step_up_schedule=((date(2026, 1, 1), 0.06),),
+        roll_rule=RollRule.UNADJUSTED,
+    )
+    step_sched = generate_schedule(step)
+    assert step_sched[0].coupon_rate == pytest.approx(0.04)
+    assert step_sched[1].coupon_rate == pytest.approx(0.06)
+
+    back = BondTermSheet(
+        bond_id="BACK-STUB",
+        issue_date=date(2025, 1, 1),
+        maturity_date=date(2026, 3, 1),
+        face_value=100.0,
+        coupon_rate=0.05,
+        coupon_frequency=2,
+        stub_type=StubType.SHORT_BACK,
+        roll_rule=RollRule.UNADJUSTED,
+    )
+    back_sched = generate_schedule(back)
+    assert len(back_sched) == 3
+    assert back_sched[-1].accrual_start == date(2026, 1, 1)
+    assert back_sched[-1].accrual_end == date(2026, 3, 1)

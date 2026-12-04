@@ -8,7 +8,7 @@ import json
 from pathlib import Path
 from typing import List, Tuple
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from src.engine.batch_runner import run_batch
 from src.models.market import (
@@ -28,11 +28,13 @@ from src.models.term_sheet import (
 
 
 class CurveNodeSchema(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     tenor_years: float
     zero_rate: float
 
 
 class MarketSchema(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     valuation_date: date
     curve_nodes: List[CurveNodeSchema]
     compounding: CompoundingConvention = CompoundingConvention.CONTINUOUS
@@ -41,6 +43,7 @@ class MarketSchema(BaseModel):
 
 
 class ElasticitySchema(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     p0: float = 100.0
     q0: float = 1000.0
     target_qty: float = 1000.0
@@ -48,6 +51,7 @@ class ElasticitySchema(BaseModel):
 
 
 class BondSchema(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     bond_id: str
     issue_date: date
     maturity_date: date
@@ -65,6 +69,7 @@ class BondSchema(BaseModel):
 
 
 class PortfolioInputSchema(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     market: MarketSchema
     elasticity: ElasticitySchema = Field(default_factory=ElasticitySchema)
     bonds: List[BondSchema]

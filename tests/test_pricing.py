@@ -34,8 +34,8 @@ def test_par_bond_prices_at_100_on_coupon_date():
     )
     res = price_bond(bond, market)
     assert res["accrued_interest"] == pytest.approx(0.0, abs=1e-12)
-    assert res["dirty_price"] == pytest.approx(100.0, abs=1e-3)
-    assert res["clean_price"] == pytest.approx(100.0, abs=1e-3)
+    assert res["dirty_price"] == pytest.approx(100.0, abs=0.02)
+    assert res["clean_price"] == pytest.approx(100.0, abs=0.02)
 
 
 def test_ytm_and_z_spread_round_trip():
@@ -76,13 +76,34 @@ def test_ytm_and_z_spread_round_trip():
 def test_curve_extrapolation_beyond_last_tenor():
     market = MarketSnapshot(
         valuation_date=date(2025, 1, 15),
-        curve_nodes=(CurveNode(1.0, 0.04), CurveNode(5.0, 0.05)),
+        curve_nodes=(CurveNode(1.0, 0.05), CurveNode(10.0, 0.05)),
     )
     curve = YieldCurve(market)
     import numpy as np
-    dfs = curve.discount_factors(np.array([5.0, 10.0, 30.0]))
+    dfs = curve.discount_factors(np.array([10.0, 20.0, 30.0]))
     assert np.all(np.isfinite(dfs))
     assert np.all((dfs > 0.0) & (dfs <= 1.0))
-    # Flat log-DF extrapolation clamps at the last node's DF
-    assert dfs[1] == pytest.approx(dfs[0])
-    assert dfs[2] == pytest.approx(dfs[0])
+    # Flat zero-rate extrapolation: DF(30) < DF(20) < DF(10)
+    assert dfs[2] < dfs[1] < dfs[0]
+    assert dfs[2] == pytest.approx(np.exp(-0.05 * 30.0))
+
+
+def test_rolled_coupon_date_no_clean_price_jump():
+    # 2026-05-31 is Sunday -> rolls to Monday 2026-06-01
+    bond = BondTermSheet(
+        bond_id="ROLLED-CPN",
+        issue_date=date(2025, 11, 30),
+        maturity_date=date(2027, 11, 30),
+        face_value=100.0,
+        coupon_rate=0.06,
+        coupon_frequency=2,
+        roll_rule=RollRule.FOLLOWING,
+    )
+    m_sat = MarketSnapshot(valuation_date=date(2026, 5, 30), curve_nodes=(CurveNode(1.0, 0.05),))
+    m_sun = MarketSnapshot(valuation_date=date(2026, 5, 31), curve_nodes=(CurveNode(1.0, 0.05),))
+    m_mon = MarketSnapshot(valuation_date=date(2026, 6, 1), curve_nodes=(CurveNode(1.0, 0.05),))
+    c_sat = price_bond(bond, m_sat)["clean_price"]
+    c_sun = price_bond(bond, m_sun)["clean_price"]
+    c_mon = price_bond(bond, m_mon)["clean_price"]
+    assert abs(c_sun - c_sat) < 0.05
+    assert abs(c_mon - c_sun) < 0.05

@@ -12,9 +12,49 @@ from src.models.errors import UnsupportedConventionError
 from src.models.term_sheet import RollRule
 
 
+@lru_cache(maxsize=256)
+def _easter_sunday(year: int) -> date:
+    """Compute Gregorian Easter Sunday using the Anonymous Gregorian algorithm."""
+    a = year % 19
+    b, c = divmod(year, 100)
+    d, e = divmod(b, 4)
+    f = (b + 8) // 25
+    g = (b - f + 1) // 3
+    h = (19 * a + b - d - g + 15) % 30
+    i, k = divmod(c, 4)
+    l = (32 + 2 * e + 2 * i - h - k) % 7
+    m = (a + 11 * h + 22 * l) // 451
+    month, day = divmod(h + l - 7 * m + 114, 31)
+    return date(year, month, day + 1)
+
+
+def _nth_weekday(year: int, month: int, weekday: int, n: int) -> date:
+    """Return the n-th (1-indexed) occurrence of ``weekday`` (0=Mon..6=Sun) in month."""
+    first = date(year, month, 1)
+    offset = (weekday - first.weekday()) % 7
+    return first + timedelta(days=offset + 7 * (n - 1))
+
+
+def _last_weekday(year: int, month: int, weekday: int) -> date:
+    """Return the last occurrence of ``weekday`` (0=Mon..6=Sun) in month."""
+    _, last_day = py_calendar.monthrange(year, month)
+    last = date(year, month, last_day)
+    offset = (last.weekday() - weekday) % 7
+    return last - timedelta(days=offset)
+
+
+def _observed_us(d: date) -> date:
+    """US federal holiday observation rule: Sat -> Fri, Sun -> Mon."""
+    if d.weekday() == 5:
+        return d - timedelta(days=1)
+    if d.weekday() == 6:
+        return d + timedelta(days=1)
+    return d
+
+
 @dataclass(frozen=True)
 class HolidayCalendar:
-    """Immutable holiday calendar for business-day checks and date rolling."""
+    """Immutable holiday calendar with dynamic multi-year rule evaluation."""
 
     name: str
     holidays: FrozenSet[date] = field(default_factory=frozenset)
@@ -24,9 +64,30 @@ class HolidayCalendar:
         """Return True if ``d`` is a weekday (Mon-Fri) and not a holiday."""
         if d.weekday() >= 5:
             return False
-        if (d.month, d.day) in self.fixed_holidays:
+        if (d.month, d.day) in self.fixed_holidays or d in self.holidays:
             return False
-        return d not in self.holidays
+        y = d.year
+        if self.name == "TARGET2":
+            easter = _easter_sunday(y)
+            if d in (easter - timedelta(days=2), easter + timedelta(days=1)):
+                return False
+        elif self.name == "US_GOVT":
+            us_dynamic = {
+                _observed_us(date(y, 1, 1)),
+                _nth_weekday(y, 1, 0, 3),   # MLK Day
+                _nth_weekday(y, 2, 0, 3),   # Presidents Day
+                _last_weekday(y, 5, 0),     # Memorial Day
+                _observed_us(date(y, 6, 19)),
+                _observed_us(date(y, 7, 4)),
+                _nth_weekday(y, 9, 0, 1),   # Labor Day
+                _nth_weekday(y, 10, 0, 2),  # Columbus Day
+                _observed_us(date(y, 11, 11)),
+                _nth_weekday(y, 11, 3, 4),  # Thanksgiving
+                _observed_us(date(y, 12, 25)),
+            }
+            if d in us_dynamic:
+                return False
+        return True
 
 
 _CALENDAR_REGISTRY: Dict[str, HolidayCalendar] = {

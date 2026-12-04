@@ -34,6 +34,23 @@ def valuate_single_bond(
     yc = curve if curve is not None else build_curve(market)
     schedule = generate_schedule(term_sheet, reference_rate=market.reference_rate)
     cfs, times = extract_future_cash_flows(term_sheet, schedule, market.valuation_date)
+    if cfs.size == 0:
+        return {
+            "bond_id": term_sheet.bond_id,
+            "status": "MATURED",
+            "dirty_price": 0.0,
+            "accrued_interest": 0.0,
+            "clean_price": 0.0,
+            "ytm": 0.0,
+            "z_spread": 0.0,
+            "macaulay_duration": 0.0,
+            "modified_duration": 0.0,
+            "convexity": 0.0,
+            "dv01": 0.0,
+            "demanded_quantity": 0.0,
+            "clearing_price": 0.0,
+            "yield_elasticity": 0.0,
+        }
     dfs = yc.discount_factors(times)
     accrued = compute_accrued_interest(term_sheet, schedule, market.valuation_date)
     prices = price_cash_flows(cfs, dfs, accrued, face_value=term_sheet.face_value)
