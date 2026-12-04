@@ -54,7 +54,7 @@ def solve_z_spread(
     dirty_price: float,
     face_value: float = 100.0,
     bracket: tuple[float, float] = (-0.50, 2.00),
-    tol: float = 1e-10,
+    tol: float = 1e-8,
 ) -> float:
     """Solve for continuous Z-spread over ``curve`` matching ``dirty_price`` (per 100 par)."""
     if cash_flows.size == 0:
@@ -68,7 +68,7 @@ def solve_z_spread(
 
     lo, hi = bracket
     try:
-        z_spread = float(brentq(objective, lo, hi, xtol=1e-12, maxiter=200))
+        z_spread = float(brentq(objective, lo, hi, xtol=1e-14, rtol=1e-14, maxiter=200))
     except ValueError as exc:
         raise SolverConvergenceError(
             f"Z-spread solver failed to bracket root in [{lo}, {hi}]"

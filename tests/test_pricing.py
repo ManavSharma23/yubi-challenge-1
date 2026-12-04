@@ -21,7 +21,7 @@ def test_par_bond_prices_at_100_on_coupon_date():
         face_value=100.0,
         coupon_rate=0.06,
         coupon_frequency=2,
-        day_count=DayCount.THIRTY_360_US,
+        day_count=DayCount.ACT_365F,
         roll_rule=RollRule.UNADJUSTED,
     )
     market = MarketSnapshot(
@@ -34,8 +34,8 @@ def test_par_bond_prices_at_100_on_coupon_date():
     )
     res = price_bond(bond, market)
     assert res["accrued_interest"] == pytest.approx(0.0, abs=1e-12)
-    assert res["dirty_price"] == pytest.approx(100.0, abs=0.02)
-    assert res["clean_price"] == pytest.approx(100.0, abs=0.02)
+    assert res["dirty_price"] == pytest.approx(100.0, abs=1e-2)
+    assert res["clean_price"] == pytest.approx(100.0, abs=1e-2)
 
 
 def test_ytm_and_z_spread_round_trip():

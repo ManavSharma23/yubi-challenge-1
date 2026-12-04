@@ -32,8 +32,8 @@ Measured via `make bench` on macOS (`Darwin 25.6.0`, `Apple M1`, 8-core, `8.0 GB
 
 ## 7. Trade-Off Analysis & Scalability Limits
 - **Trade-Offs:** LRU-caching immutable schedules/curves trades bounded memory for microsecond lookup speed; Python + NumPy prioritizes auditability and rapid live-defense adaptability over C++/Rust binary ceilings.
-- **10x Scale Bottlenecks & Remediation:** At 10x portfolio size or curve ticks, Python JSON deserialization, GIL single-core execution, and unbounded cache growth dominate. Remediate via `ProcessPoolExecutor` sharding across cores, bounded LRU eviction (`maxsize=4096`), and columnar Apache Arrow/Parquet batch ingestion.
+- **10x Scale Bottlenecks & Remediation:** At 10x unique instrument count or curve ticks, Python JSON deserialization, GIL single-process execution, and LRU cache misses/eviction thrashing once unique term sheets exceed `maxsize=4096` dominate. Remediate via `ProcessPoolExecutor` sharding across cores, larger/tiered schedule caches, and columnar Apache Arrow/Parquet batch ingestion.
 
 ## 8. AI Assistance Audit Log (Mandatory)
-- **AI Tools Used:** Antigravity (Gemini).
-- **Bug Diagnosis & Fix:** During initial `30/360 US` day-count implementation, a naive clamping rule `min(d1.day, 30)` and `if d2.day == 31 and d1.day == 30` was reviewed against ISDA/US rules: when `d1 = 31` and `d2 = 31`, `d1` must first clamp to `30`, and `d2 = 31` clamps to `30` whenever `d1 >= 30`. Added explicit `if day1 == 31: day1 = 30; if day2 == 31 and day1 >= 30: day2 = 30` and verified with `test_30_360_us_eom_clamping`.
+- **AI Tools Used:** Antigravity (Gemini), Claude (review).
+- **Bug Diagnosis & Fix:** In `src/curves/interpolator.py`, `np.interp` on `log_dfs` clamped the final discount factor flat for maturities beyond `tenors[-1]`, causing a 30-year 5% bond on a 10-year 5% curve to price at `160.16` instead of `~100`. Fixed by holding `rates[-1]` flat for `t > tenors[-1]` and verified with `test_curve_extrapolation_beyond_last_tenor`.
