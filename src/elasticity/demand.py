@@ -27,7 +27,9 @@ def evaluate_elasticity(
 
     demanded_qty = params.q0 * ((clean_price / params.p0) ** (-params.epsilon))
     clearing_price = params.p0 * ((params.target_qty / params.q0) ** (-1.0 / params.epsilon))
-    yield_elasticity = -params.epsilon * modified_duration * ytm
+    # Since Q(P) = Q0 * (P/P0)^(-epsilon) with epsilon > 0, dQ/dP < 0 and dP/dy < 0,
+    # so yield elasticity eta_y = (dQ/dy)*(y/Q) = +epsilon * D_mod * y > 0.
+    yield_elasticity = params.epsilon * modified_duration * ytm
 
     return {
         "demanded_quantity": float(demanded_qty),

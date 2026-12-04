@@ -12,7 +12,7 @@ def test_elasticity_demand_and_clearing_price():
     # At P = P0, demanded_quantity == Q0
     res_at_p0 = evaluate_elasticity(100.0, params, modified_duration=4.0, ytm=0.05)
     assert res_at_p0["demanded_quantity"] == pytest.approx(1000.0)
-    assert res_at_p0["yield_elasticity"] == pytest.approx(-1.5 * 4.0 * 0.05)
+    assert res_at_p0["yield_elasticity"] == pytest.approx(1.5 * 4.0 * 0.05)
 
     # Higher price -> lower demanded quantity (downward-sloping demand)
     res_high = evaluate_elasticity(105.0, params)

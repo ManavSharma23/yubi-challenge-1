@@ -1,7 +1,7 @@
 Submission Header: Problem 1 — High-Precision Bond Pricing Engine
 Candidate Name: [Your Full Name]
 Institution & Roll Identifier: [College Name | Roll Number]
-GitHub Repository Link: https://github.com/ManavSharma23/yubi-challenge-1-.git
+GitHub Repository Link: https://github.com/ManavSharma23/yubi-challenge-1.git
 Target Commit Hash: [Exact 7-to-40 Character Git Commit SHA]
 
 ## 1. Problem Definition
