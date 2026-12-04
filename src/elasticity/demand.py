@@ -1,0 +1,36 @@
+"""Constant-elasticity demand Q(P), clearing price P_clear, and yield elasticity."""
+
+from __future__ import annotations
+
+import math
+from typing import Dict
+
+from src.models.errors import ElasticityParameterError
+from src.models.market import ElasticityParams
+
+
+def evaluate_elasticity(
+    clean_price: float,
+    params: ElasticityParams,
+    modified_duration: float = 0.0,
+    ytm: float = 0.0,
+) -> Dict[str, float]:
+    """Compute demanded quantity Q(P), clearing price P_clear, and yield elasticity.
+
+    Isolated from baseline convention-driven pricing so core valuation remains
+    100% deterministic while surfacing market-clearing sensitivity.
+    """
+    if not math.isfinite(clean_price) or clean_price <= 0.0:
+        raise ElasticityParameterError(
+            f"clean_price must be finite and > 0 for elasticity evaluation, got {clean_price}"
+        )
+
+    demanded_qty = params.q0 * ((clean_price / params.p0) ** (-params.epsilon))
+    clearing_price = params.p0 * ((params.target_qty / params.q0) ** (-1.0 / params.epsilon))
+    yield_elasticity = -params.epsilon * modified_duration * ytm
+
+    return {
+        "demanded_quantity": float(demanded_qty),
+        "clearing_price": float(clearing_price),
+        "yield_elasticity": float(yield_elasticity),
+    }
