@@ -83,7 +83,7 @@ def get_calendar(name: str) -> HolidayCalendar:
     key = name.upper().strip()
     if key in _CALENDAR_REGISTRY:
         return _CALENDAR_REGISTRY[key]
-    return HolidayCalendar(name=key, holidays=frozenset())
+    raise UnsupportedConventionError(f"Unsupported holiday calendar: {name}")
 
 
 def is_end_of_month(d: date) -> bool:

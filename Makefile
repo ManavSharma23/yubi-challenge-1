@@ -1,15 +1,20 @@
 .PHONY: run test bench docker-run
 
-PYTHON ?= .venv/bin/python
+VENV := .venv
+PYTHON := $(VENV)/bin/python
 
-run:
+$(VENV)/bin/python:
+	python3 -m venv $(VENV)
+	$(VENV)/bin/pip install --no-cache-dir -r requirements.txt
+
+run: $(VENV)/bin/python
 	$(PYTHON) -m pytest -q
 	$(PYTHON) -m src.engine.cli --input data/sample_portfolio.json --output out/valuation_report.json --benchmark
 
-test:
+test: $(VENV)/bin/python
 	$(PYTHON) -m pytest -v
 
-bench:
+bench: $(VENV)/bin/python
 	$(PYTHON) -m src.engine.cli --input data/sample_portfolio.json --output out/valuation_report.json --benchmark --stress-n 10000
 
 docker-run:

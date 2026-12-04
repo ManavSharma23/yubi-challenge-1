@@ -24,9 +24,11 @@ The engine exposes a single-command CLI (`python -m src.engine.cli --input data/
 - **Edge Cases Tested:** Leap years (Feb 29), month-end clamping (Jan 31 $\to$ Feb 28/29), `Modified Following` month-boundary reversals, short/long stubs, zero-coupon/amortizing/step-up/floating bonds, and 10,000-bond batch parity.
 
 ## 6. Empirical Benchmarks & Performance Metrics
-Measured on macOS (`Darwin 25.6.0`, `arm64`, 8-core CPU), Python `3.11.9`, `numpy==1.26.4`, `scipy==1.13.1`, after 1 warmup iteration:
-- **Full Per-Bond Pipeline (5-bond diverse portfolio):** `total_time_ms = 1.1515 ms`, `throughput = 4,342.32 bonds/sec`, `p50 = 0.2052 ms`, `p95 = 0.3006 ms`, `p99 = 0.3169 ms`.
-- **Vectorized NumPy Batch Stress (N = 10,000 bonds):** `1.5993 ms` (`6,252,602.62 bonds/sec`) with $< 10^{-10}$ parity against the scalar pricer.
+Measured on macOS (`Darwin 25.6.0`, `Apple M1`, 8-core, `8.0 GB RAM`), Python `3.11.9`, `numpy==1.26.4`, `scipy==1.13.1`, after 1 warmup iteration on the 5-bond diverse portfolio:
+- **Full Pipeline (`N = 100`):** `19.56 ms` (`5,111.53 bonds/sec`, `p50 = 0.1871 ms`, `p95 = 0.1969 ms`, `p99 = 0.2692 ms`).
+- **Full Pipeline (`N = 1,000`):** `197.08 ms` (`5,074.05 bonds/sec`, `p50 = 0.1912 ms`, `p95 = 0.2313 ms`, `p99 = 0.2861 ms`).
+- **Full Pipeline (`N = 10,000`):** `2,582.09 ms` (`3,872.83 bonds/sec`, `p50 = 0.1907 ms`, `p95 = 0.3293 ms`, `p99 = 0.7654 ms`).
+- **Vectorized NumPy Batch (`N = 10,000`):** `1.5993 ms` (`6,252,602.62 bonds/sec`) with $< 10^{-10}$ parity against the scalar pricer.
 
 ## 7. Trade-Off Analysis & Scalability Limits
 - **Trade-Offs:** LRU-caching immutable schedules/curves trades bounded memory for microsecond lookup speed; Python + NumPy prioritizes auditability and rapid live-defense adaptability over C++/Rust binary ceilings.

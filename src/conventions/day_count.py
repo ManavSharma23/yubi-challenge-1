@@ -10,6 +10,14 @@ from src.models.errors import InvalidDateRangeError, UnsupportedConventionError
 from src.models.term_sheet import DayCount
 
 
+def _is_last_day_of_feb(d: date) -> bool:
+    """Return True if ``d`` is Feb 28 (non-leap) or Feb 29 (leap)."""
+    if d.month != 2:
+        return False
+    _, last_day = py_calendar.monthrange(d.year, 2)
+    return d.day == last_day
+
+
 def _act_act_isda(d1: date, d2: date) -> float:
     """Exact Actual/Actual ISDA year fraction splitting across leap/non-leap years."""
     if d1 == d2:
@@ -57,15 +65,23 @@ def year_fraction(
     if basis == DayCount.THIRTY_360_US:
         y1, m1, day1 = d1.year, d1.month, d1.day
         y2, m2, day2 = d2.year, d2.month, d2.day
-        if day1 == 31:
+        d1_feb_eom = _is_last_day_of_feb(d1)
+        d2_feb_eom = _is_last_day_of_feb(d2)
+        if d1_feb_eom and d2_feb_eom:
+            day2 = 30
+        if d1_feb_eom or day1 == 31:
             day1 = 30
         if day2 == 31 and day1 >= 30:
             day2 = 30
         return (360 * (y2 - y1) + 30 * (m2 - m1) + (day2 - day1)) / 360.0
 
     if basis == DayCount.THIRTY_360_ISDA:
-        y1, m1, day1 = d1.year, d1.month, min(d1.day, 30)
-        y2, m2, day2 = d2.year, d2.month, min(d2.day, 30)
+        y1, m1, day1 = d1.year, d1.month, d1.day
+        y2, m2, day2 = d2.year, d2.month, d2.day
+        if day1 == 31 or _is_last_day_of_feb(d1):
+            day1 = 30
+        if day2 == 31 or _is_last_day_of_feb(d2):
+            day2 = 30
         return (360 * (y2 - y1) + 30 * (m2 - m1) + (day2 - day1)) / 360.0
 
     if basis == DayCount.ACT_ACT_ISDA:

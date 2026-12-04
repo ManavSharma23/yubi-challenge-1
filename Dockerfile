@@ -5,13 +5,8 @@ WORKDIR /app
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
 
-COPY pyproject.toml .
-RUN pip install --no-cache-dir \
-    numpy==1.26.4 \
-    scipy==1.13.1 \
-    pydantic==2.7.4 \
-    pytest==8.2.2 \
-    hypothesis==6.103.1
+COPY requirements.txt pyproject.toml ./
+RUN pip install --no-cache-dir -r requirements.txt
 
 COPY src/ ./src/
 COPY tests/ ./tests/

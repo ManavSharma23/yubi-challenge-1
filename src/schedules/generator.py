@@ -122,13 +122,22 @@ def generate_schedule(
         accrual_end = unadj_dates[idx + 1]
         payment_date = adjust_date(accrual_end, term_sheet.roll_rule, calendar)
 
+        freq = max(term_sheet.coupon_frequency, 1)
+        months_step = 12 // freq
+        if term_sheet.stub_type in (StubType.SHORT_BACK, StubType.LONG_BACK):
+            ref_start = accrual_start
+            ref_end = add_months(accrual_start, months_step, preserve_eom=is_end_of_month(accrual_start))
+        else:
+            ref_end = accrual_end
+            ref_start = add_months(accrual_end, -months_step, preserve_eom=is_end_of_month(accrual_end))
+
         tau = year_fraction(
             accrual_start,
             accrual_end,
             term_sheet.day_count,
-            ref_start=accrual_start,
-            ref_end=accrual_end,
-            frequency=max(term_sheet.coupon_frequency, 1),
+            ref_start=ref_start,
+            ref_end=ref_end,
+            frequency=freq,
         )
         rate = _effective_coupon_rate(term_sheet, accrual_start, reference_rate)
         coupon_amt = remaining_notional * rate * tau
