@@ -126,6 +126,11 @@ def main(argv: List[str] | None = None) -> int:
         default=0,
         help="Optional vectorized batch stress test size (e.g., 10000)",
     )
+    parser.add_argument(
+        "--full-bench",
+        action="store_true",
+        help="Run full-pipeline benchmark matrix across N=100, 1000, 10000 bonds",
+    )
     args = parser.parse_args(argv)
 
     bonds, market, elasticity = load_portfolio(args.input)
@@ -136,6 +141,13 @@ def main(argv: List[str] | None = None) -> int:
         warmup_runs=1,
         stress_n=args.stress_n,
     )
+
+    if args.full_bench and bonds:
+        matrix = {}
+        for n in (100, 1000, 10000):
+            batch = [bonds[i % len(bonds)] for i in range(n)]
+            matrix[str(n)] = run_batch(batch, market, elasticity, warmup_runs=1)["telemetry"]
+        report["telemetry"]["full_pipeline_matrix"] = matrix
 
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(report, indent=2), encoding="utf-8")

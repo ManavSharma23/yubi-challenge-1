@@ -72,3 +72,23 @@ def test_zero_coupon_schedule():
     assert len(sched) == 1
     assert sched[0].coupon_amount == 0.0
     assert sched[0].total_cash_flow == 100.0
+
+
+def test_icma_long_front_stub_splits_reference_periods():
+    bond = BondTermSheet(
+        bond_id="ICMA-LF",
+        issue_date=date(2025, 5, 15),
+        maturity_date=date(2026, 12, 1),
+        face_value=100.0,
+        coupon_rate=0.05,
+        coupon_frequency=2,
+        day_count=DayCount.ACT_ACT_ICMA,
+        stub_type=StubType.LONG_FRONT,
+        roll_rule=RollRule.UNADJUSTED,
+    )
+    sched = generate_schedule(bond)
+    # First period: 2025-05-15 to 2025-12-01 (long front stub > 6m)
+    # Split across [2024-12-01, 2025-06-01] (182d) and [2025-06-01, 2025-12-01] (183d):
+    # 17 / (2 * 182) + 183 / (2 * 183) = 0.046703... + 0.5 = 0.546703...
+    expected = (17 / (2 * 182)) + 0.5
+    assert sched[0].year_frac == pytest.approx(expected, rel=1e-9)

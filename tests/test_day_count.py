@@ -5,7 +5,7 @@ import pytest
 
 from src.conventions.calendars import add_months, adjust_date, get_calendar
 from src.conventions.day_count import year_fraction
-from src.models.errors import InvalidDateRangeError
+from src.models.errors import InvalidDateRangeError, UnsupportedConventionError
 from src.models.term_sheet import DayCount, RollRule
 
 
@@ -55,3 +55,12 @@ def test_add_months_eom_clamping():
     assert add_months(date(2024, 1, 31), 1) == date(2024, 2, 29)  # Leap year
     assert add_months(date(2025, 1, 31), 1) == date(2025, 2, 28)  # Non-leap year
     assert add_months(date(2025, 2, 28), 1, preserve_eom=True) == date(2025, 3, 31)
+
+
+def test_30_360_february_eom_and_unknown_calendar():
+    # 30/360 US: Feb 28 (non-leap) to Feb 29 (leap) -> both EOM, both clamp to 30
+    assert year_fraction(date(2023, 2, 28), date(2024, 2, 29), DayCount.THIRTY_360_US) == pytest.approx(1.0)
+    # 30/360 ISDA: Feb 28 to Mar 31 -> both clamp to 30
+    assert year_fraction(date(2025, 2, 28), date(2025, 3, 31), DayCount.THIRTY_360_ISDA) == pytest.approx(30 / 360.0)
+    with pytest.raises(UnsupportedConventionError):
+        get_calendar("UNKNOWN_CAL")

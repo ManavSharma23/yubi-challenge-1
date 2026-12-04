@@ -124,21 +124,39 @@ def generate_schedule(
 
         freq = max(term_sheet.coupon_frequency, 1)
         months_step = 12 // freq
-        if term_sheet.stub_type in (StubType.SHORT_BACK, StubType.LONG_BACK):
-            ref_start = accrual_start
-            ref_end = add_months(accrual_start, months_step, preserve_eom=is_end_of_month(accrual_start))
+        if term_sheet.day_count.value == "ACT/ACT ICMA" and term_sheet.coupon_frequency > 0:
+            # ICMA splits long stubs into notional regular periods
+            if term_sheet.stub_type in (StubType.SHORT_BACK, StubType.LONG_BACK):
+                tau = 0.0
+                cur_s = accrual_start
+                while cur_s < accrual_end:
+                    cur_e = add_months(cur_s, months_step, preserve_eom=is_end_of_month(accrual_start))
+                    sub_e = min(cur_e, accrual_end)
+                    tau += year_fraction(
+                        cur_s, sub_e, term_sheet.day_count,
+                        ref_start=cur_s, ref_end=cur_e, frequency=freq,
+                    )
+                    cur_s = cur_e
+            else:
+                tau = 0.0
+                cur_e = accrual_end
+                while cur_e > accrual_start:
+                    cur_s = add_months(cur_e, -months_step, preserve_eom=is_end_of_month(accrual_end))
+                    sub_s = max(cur_s, accrual_start)
+                    tau += year_fraction(
+                        sub_s, cur_e, term_sheet.day_count,
+                        ref_start=cur_s, ref_end=cur_e, frequency=freq,
+                    )
+                    cur_e = cur_s
         else:
-            ref_end = accrual_end
-            ref_start = add_months(accrual_end, -months_step, preserve_eom=is_end_of_month(accrual_end))
-
-        tau = year_fraction(
-            accrual_start,
-            accrual_end,
-            term_sheet.day_count,
-            ref_start=ref_start,
-            ref_end=ref_end,
-            frequency=freq,
-        )
+            tau = year_fraction(
+                accrual_start,
+                accrual_end,
+                term_sheet.day_count,
+                ref_start=accrual_start,
+                ref_end=accrual_end,
+                frequency=freq,
+            )
         rate = _effective_coupon_rate(term_sheet, accrual_start, reference_rate)
         coupon_amt = remaining_notional * rate * tau
 
