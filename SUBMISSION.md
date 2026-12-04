@@ -1,0 +1,37 @@
+Submission Header: Problem 1 — High-Precision Bond Pricing Engine
+Candidate Name: [Your Full Name]
+Institution & Roll Identifier: [College Name | Roll Number]
+GitHub Repository Link: https://github.com/ManavSharma23/yubi-challenge-1-.git
+Target Commit Hash: [Exact 7-to-40 Character Git Commit SHA]
+
+## 1. Problem Definition
+Construct a deterministic, stateless, high-throughput bond pricing engine capable of parsing complex term-sheet conventions, holiday calendars, day-count fractions, multi-period cash-flow schedules, yield/discount curves, and price elasticity of demand without sacrificing numerical accuracy or reproducibility under unseen stress workloads.
+
+## 2. Solution Approach with Use Case
+**User Flow:** (1) Submit a portfolio JSON (`BondTermSheet`, `MarketSnapshot`, `ElasticityParams`) via `make run` or `python -m src.engine.cli`; (2) Validate domain invariants with Pydantic v2 and typed exceptions; (3) Generate business-day-adjusted schedules and exact day-count fractions; (4) Compute dirty/clean prices, accrued interest, YTM, Z-spread, duration/convexity, and elasticity-adjusted clearing prices; (5) Emit structured JSON valuations and p50/p95/p99 latency telemetry.
+
+**Trade-Off & Rationale:** Baseline convention-driven valuation is strictly isolated from the analytical price-elasticity layer so core instrument pricing remains 100% deterministic and auditable while still surfacing market-clearing sensitivity.
+
+## 3. User Interface Design
+The engine exposes a single-command CLI (`python -m src.engine.cli --input data/sample_portfolio.json --output out/valuation_report.json --benchmark --stress-n 10000`). Inputs are validated against strict Pydantic v2 schemas (`PortfolioInputSchema`), and outputs emit per-bond valuation records (`dirty_price`, `accrued_interest`, `clean_price`, `ytm`, `z_spread`, `macaulay_duration`, `modified_duration`, `convexity`, `dv01`, `demanded_quantity`, `clearing_price`, `yield_elasticity`) alongside environment and latency telemetry.
+
+## 4. System Architecture & Technical Approach
+- **Formulation:** Exact `datetime.date` year fractions ($\tau$), piecewise log-linear discount-factor interpolation ($DF(t) > 0$), present-value discounting ($P_{\text{dirty}} = \sum CF_i \cdot DF(t_i)$), clean/accrued decomposition ($P_{\text{clean}} = P_{\text{dirty}} - AI$), bracketed Brent root-finding (`scipy.optimize.brentq` on $[-0.50, 2.00]$, residual $< 10^{-10}$) for YTM/Z-spread, and constant-elasticity demand $Q(P) = Q_0 (P/P_0)^{-\varepsilon}$ with clearing price $P_{\text{clear}} = P_0 (Q_{\text{target}}/Q_0)^{-1/\varepsilon}$.
+- **Primitives:** Frozen `@dataclass(frozen=True)` models for thread-safe immutability, `@lru_cache` memoization for schedules and curves, and vectorized NumPy `einsum` batch discounting.
+
+## 5. Invariants, Concurrency & Edge Conditions
+- **Invariants:** `Dirty == Clean + Accrued` within $10^{-12}$; zero accrued interest on coupon dates; par bonds price at $100.0$; strict price-yield monotonicity for positive cash flows; $DF(t) \in (0, 1]$ for non-negative rates; byte-identical deterministic replayability; zero shared mutable state.
+- **Edge Cases Tested:** Leap years (Feb 29), month-end clamping (Jan 31 $\to$ Feb 28/29), `Modified Following` month-boundary reversals, short/long stubs, zero-coupon/amortizing/step-up/floating bonds, and 10,000-bond batch parity.
+
+## 6. Empirical Benchmarks & Performance Metrics
+Measured on macOS (`Darwin 25.6.0`, `arm64`, 8-core CPU), Python `3.11.9`, `numpy==1.26.4`, `scipy==1.13.1`, after 1 warmup iteration:
+- **Full Per-Bond Pipeline (5-bond diverse portfolio):** `total_time_ms = 1.1515 ms`, `throughput = 4,342.32 bonds/sec`, `p50 = 0.2052 ms`, `p95 = 0.3006 ms`, `p99 = 0.3169 ms`.
+- **Vectorized NumPy Batch Stress (N = 10,000 bonds):** `1.5993 ms` (`6,252,602.62 bonds/sec`) with $< 10^{-10}$ parity against the scalar pricer.
+
+## 7. Trade-Off Analysis & Scalability Limits
+- **Trade-Offs:** LRU-caching immutable schedules/curves trades bounded memory for microsecond lookup speed; Python + NumPy prioritizes auditability and rapid live-defense adaptability over C++/Rust binary ceilings.
+- **10x Scale Bottlenecks & Remediation:** At 10x portfolio size or curve ticks, Python JSON deserialization, GIL single-core execution, and unbounded cache growth dominate. Remediate via `ProcessPoolExecutor` sharding across cores, bounded LRU eviction (`maxsize=4096`), and columnar Apache Arrow/Parquet batch ingestion.
+
+## 8. AI Assistance Audit Log (Mandatory)
+- **AI Tools Used:** Antigravity (Gemini).
+- **Bug Diagnosis & Fix:** During initial `30/360 US` day-count implementation, a naive clamping rule `min(d1.day, 30)` and `if d2.day == 31 and d1.day == 30` was reviewed against ISDA/US rules: when `d1 = 31` and `d2 = 31`, `d1` must first clamp to `30`, and `d2 = 31` clamps to `30` whenever `d1 >= 30`. Added explicit `if day1 == 31: day1 = 30; if day2 == 31 and day1 >= 30: day2 = 30` and verified with `test_30_360_us_eom_clamping`.
