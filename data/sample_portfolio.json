@@ -1,0 +1,95 @@
+{
+  "market": {
+    "valuation_date": "2026-06-15",
+    "compounding": "CONTINUOUS",
+    "interpolation": "LOG_LINEAR_DF",
+    "reference_rate": 0.0425,
+    "curve_nodes": [
+      {"tenor_years": 0.25, "zero_rate": 0.0410},
+      {"tenor_years": 0.50, "zero_rate": 0.0425},
+      {"tenor_years": 1.00, "zero_rate": 0.0440},
+      {"tenor_years": 2.00, "zero_rate": 0.0465},
+      {"tenor_years": 5.00, "zero_rate": 0.0500},
+      {"tenor_years": 10.0, "zero_rate": 0.0535}
+    ]
+  },
+  "elasticity": {
+    "p0": 100.0,
+    "q0": 1000.0,
+    "target_qty": 1200.0,
+    "epsilon": 1.5
+  },
+  "bonds": [
+    {
+      "bond_id": "UST-5Y-FIXED",
+      "issue_date": "2024-01-15",
+      "maturity_date": "2029-01-15",
+      "face_value": 1000.0,
+      "coupon_rate": 0.0525,
+      "coupon_frequency": 2,
+      "day_count": "30/360 US",
+      "roll_rule": "MODIFIED FOLLOWING",
+      "coupon_type": "FIXED",
+      "stub_type": "SHORT_FRONT",
+      "calendar_name": "US_GOVT"
+    },
+    {
+      "bond_id": "ZERO-3Y-DISC",
+      "issue_date": "2025-03-01",
+      "maturity_date": "2028-03-01",
+      "face_value": 1000.0,
+      "coupon_rate": 0.0,
+      "coupon_frequency": 0,
+      "day_count": "ACT/365F",
+      "roll_rule": "FOLLOWING",
+      "coupon_type": "ZERO",
+      "stub_type": "NONE",
+      "calendar_name": "DEFAULT"
+    },
+    {
+      "bond_id": "CORP-FRN-4Y",
+      "issue_date": "2025-06-15",
+      "maturity_date": "2029-06-15",
+      "face_value": 1000.0,
+      "coupon_rate": 0.0,
+      "coupon_frequency": 4,
+      "day_count": "ACT/360",
+      "roll_rule": "MODIFIED FOLLOWING",
+      "coupon_type": "FLOATING",
+      "spread": 0.015,
+      "stub_type": "SHORT_FRONT",
+      "calendar_name": "TARGET2"
+    },
+    {
+      "bond_id": "AMORT-6Y-SINK",
+      "issue_date": "2024-07-01",
+      "maturity_date": "2030-07-01",
+      "face_value": 1000.0,
+      "coupon_rate": 0.06,
+      "coupon_frequency": 2,
+      "day_count": "ACT/ACT ISDA",
+      "roll_rule": "PRECEDING",
+      "coupon_type": "FIXED",
+      "amortization_pct": 0.05,
+      "stub_type": "SHORT_FRONT",
+      "calendar_name": "DEFAULT"
+    },
+    {
+      "bond_id": "STEPUP-5Y-CORP",
+      "issue_date": "2025-01-31",
+      "maturity_date": "2030-01-31",
+      "face_value": 1000.0,
+      "coupon_rate": 0.04,
+      "coupon_frequency": 2,
+      "day_count": "30/360 ISDA",
+      "roll_rule": "MODIFIED FOLLOWING",
+      "coupon_type": "STEP_UP",
+      "step_up_schedule": [
+        ["2027-01-31", 0.05],
+        ["2028-07-31", 0.065]
+      ],
+      "stub_type": "SHORT_FRONT",
+      "calendar_name": "DEFAULT"
+    }
+  ]
+}
