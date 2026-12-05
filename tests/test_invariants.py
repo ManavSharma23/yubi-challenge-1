@@ -83,3 +83,47 @@ def test_vectorized_batch_parity_10000_bonds():
     dirty_arr, _, clean_arr = price_batch_vectorized(cf_mat, time_mat, accrued_arr, face_arr, curve)
     assert np.allclose(dirty_arr, scalar["dirty_price"], atol=1e-10)
     assert np.allclose(clean_arr, scalar["clean_price"], atol=1e-10)
+
+
+def test_worst_case_negative_rates_matured_bond_and_schema_forbid(tmp_path):
+    from src.conventions.day_count import year_fraction
+    from src.engine.batch_runner import run_batch
+    from src.engine.cli import load_portfolio
+    from src.models.market import ElasticityParams
+    from pydantic import ValidationError as PydanticValidationError
+
+    # 1. Negative rates: DF(t) > 1.0, finite price
+    bond = BondTermSheet(
+        bond_id="NEG-RATE",
+        issue_date=date(2025, 1, 15),
+        maturity_date=date(2027, 1, 15),
+        face_value=100.0,
+        coupon_rate=0.02,
+        coupon_frequency=2,
+    )
+    neg_market = MarketSnapshot(
+        valuation_date=date(2025, 6, 15),
+        curve_nodes=(CurveNode(0.5, -0.005), CurveNode(2.0, -0.005)),
+    )
+    res = price_bond(bond, neg_market)
+    assert res["dirty_price"] > 100.0
+
+    # 2. Matured bond in batch does not crash
+    matured_market = MarketSnapshot(
+        valuation_date=date(2028, 1, 15),
+        curve_nodes=(CurveNode(0.5, 0.04),),
+    )
+    batch_res = run_batch([bond], matured_market, ElasticityParams(), warmup_runs=0)
+    assert batch_res["valuations"][0]["status"] == "MATURED"
+
+    # 3. 30/360 ISDA Feb maturity exception
+    tau_mat = year_fraction(date(2025, 1, 31), date(2025, 2, 28), DayCount.THIRTY_360_ISDA, is_maturity=True)
+    tau_reg = year_fraction(date(2025, 1, 31), date(2025, 2, 28), DayCount.THIRTY_360_ISDA, is_maturity=False)
+    assert tau_mat == pytest.approx(28 / 360.0)
+    assert tau_reg == pytest.approx(30 / 360.0)
+
+    # 4. Misspelled field rejected by extra="forbid"
+    bad_json = tmp_path / "bad.json"
+    bad_json.write_text('{"market": {"valuation_date": "2026-01-01", "curve_nodes": [{"tenor_years": 1.0, "zero_rate": 0.05}]}, "bonds": [{"bond_id": "X", "issue_date": "2025-01-01", "maturity_date": "2027-01-01", "coupon_rte": 0.05}]}')
+    with pytest.raises(PydanticValidationError):
+        load_portfolio(bad_json)

@@ -102,3 +102,8 @@ class BondTermSheet:
             )
         if not math.isfinite(self.spread):
             raise ValidationError(f"spread must be finite, got {self.spread}")
+        for step_date, step_rate in self.step_up_schedule:
+            if not math.isfinite(step_rate) or step_rate < 0.0:
+                raise ValidationError(
+                    f"step_up_schedule rate on {step_date} must be finite and >= 0, got {step_rate}"
+                )
