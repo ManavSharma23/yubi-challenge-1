@@ -148,9 +148,19 @@ def main(argv: List[str] | None = None) -> int:
     )
 
     if args.full_bench and bonds:
+        from dataclasses import replace
+        from datetime import timedelta
         matrix = {}
         for n in (100, 1000, 10000):
-            batch = [bonds[i % len(bonds)] for i in range(n)]
+            batch = [
+                replace(
+                    bonds[i % len(bonds)],
+                    bond_id=f"{bonds[i % len(bonds)].bond_id}-{i}",
+                    coupon_rate=round(0.02 + (i % 80) * 0.001, 4),
+                    maturity_date=bonds[i % len(bonds)].maturity_date + timedelta(days=(i % 365)),
+                )
+                for i in range(n)
+            ]
             matrix[str(n)] = run_batch(batch, market, elasticity, warmup_runs=1)["telemetry"]
         report["telemetry"]["full_pipeline_matrix"] = matrix
 

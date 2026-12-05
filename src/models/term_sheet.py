@@ -102,7 +102,16 @@ class BondTermSheet:
             )
         if not math.isfinite(self.spread):
             raise ValidationError(f"spread must be finite, got {self.spread}")
+        seen_step_dates = set()
         for step_date, step_rate in self.step_up_schedule:
+            if step_date in seen_step_dates:
+                raise ValidationError(f"Duplicate step_up_schedule date: {step_date}")
+            seen_step_dates.add(step_date)
+            if not (self.issue_date < step_date < self.maturity_date):
+                raise InvalidDateRangeError(
+                    f"step_up_schedule date {step_date} must be strictly between "
+                    f"issue_date ({self.issue_date}) and maturity_date ({self.maturity_date})"
+                )
             if not math.isfinite(step_rate) or step_rate < 0.0:
                 raise ValidationError(
                     f"step_up_schedule rate on {step_date} must be finite and >= 0, got {step_rate}"
