@@ -148,7 +148,11 @@ def run_batch(
     # Warmup
     for _ in range(warmup_runs):
         for b in bonds:
-            valuate_single_bond(b, market, elasticity, curve=curve)
+            try:
+                valuate_single_bond(b, market, elasticity, curve=curve)
+            except BondEngineError:
+                # Warmup failures are reported for that bond in the timed pass below.
+                continue
 
     # Timed per-bond full valuation
     latencies_ms: List[float] = []
