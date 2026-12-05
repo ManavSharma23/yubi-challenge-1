@@ -34,7 +34,7 @@ def valuate_single_bond(
     yc = curve if curve is not None else build_curve(market)
     schedule = generate_schedule(term_sheet, reference_rate=market.reference_rate)
     cfs, times = extract_future_cash_flows(term_sheet, schedule, market.valuation_date)
-    if cfs.size == 0:
+    if not np.any(cfs > 0.0):
         return {
             "bond_id": term_sheet.bond_id,
             "status": "MATURED",

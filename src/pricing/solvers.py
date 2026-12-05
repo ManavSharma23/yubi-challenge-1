@@ -16,7 +16,7 @@ def solve_ytm(
     freq: int,
     face_value: float = 100.0,
     bracket: tuple[float, float] = (-0.50, 2.00),
-    tol: float = 1e-10,
+    tol: float = 1e-8,
 ) -> float:
     """Solve for annualized Yield-to-Maturity (YTM) using bracketed Brent's method.
 
@@ -33,7 +33,7 @@ def solve_ytm(
 
     lo, hi = bracket
     try:
-        ytm = float(brentq(objective, lo, hi, xtol=1e-12, maxiter=200))
+        ytm = float(brentq(objective, lo, hi, xtol=1e-14, rtol=1e-14, maxiter=200))
     except ValueError as exc:
         raise SolverConvergenceError(
             f"YTM solver failed to bracket root in [{lo}, {hi}] for dirty_price={dirty_price}"
