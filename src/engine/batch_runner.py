@@ -10,6 +10,7 @@ import numpy as np
 
 from src.curves.interpolator import YieldCurve, build_curve
 from src.elasticity.demand import evaluate_elasticity
+from src.models.errors import BondEngineError
 from src.models.market import ElasticityParams, MarketSnapshot
 from src.models.term_sheet import BondTermSheet
 from src.pricing.pricer import (
@@ -155,7 +156,10 @@ def run_batch(
     t_total_start = time.perf_counter()
     for b in bonds:
         t0 = time.perf_counter()
-        res = valuate_single_bond(b, market, elasticity, curve=curve)
+        try:
+            res = valuate_single_bond(b, market, elasticity, curve=curve)
+        except BondEngineError as exc:
+            res = {"bond_id": b.bond_id, "status": "ERROR", "error": str(exc)}
         t1 = time.perf_counter()
         latencies_ms.append((t1 - t0) * 1000.0)
         results.append(res)

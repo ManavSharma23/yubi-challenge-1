@@ -17,7 +17,6 @@ class YieldCurve:
     """Vectorized, immutable yield/discount-factor curve."""
 
     def __init__(self, snapshot: MarketSnapshot) -> None:
-        self.snapshot = snapshot
         tenors = np.array([n.tenor_years for n in snapshot.curve_nodes], dtype=np.float64)
         rates = np.array([n.zero_rate for n in snapshot.curve_nodes], dtype=np.float64)
 
@@ -25,12 +24,19 @@ class YieldCurve:
             tenors = np.insert(tenors, 0, 0.0)
             rates = np.insert(rates, 0, rates[0])
 
-        self.tenors = tenors
-        self.rates = rates
-        self.dfs = self._rates_to_dfs(rates, tenors, snapshot.compounding)
-        self.log_dfs = np.log(self.dfs)
-        for arr in (self.tenors, self.rates, self.dfs, self.log_dfs):
+        dfs = self._rates_to_dfs(rates, tenors, snapshot.compounding)
+        log_dfs = np.log(dfs)
+
+        for arr in (tenors, rates, dfs, log_dfs):
             arr.flags.writeable = False
+        object.__setattr__(self, "snapshot", snapshot)
+        object.__setattr__(self, "tenors", tenors)
+        object.__setattr__(self, "rates", rates)
+        object.__setattr__(self, "dfs", dfs)
+        object.__setattr__(self, "log_dfs", log_dfs)
+
+    def __setattr__(self, name: str, value: object) -> None:
+        raise AttributeError(f"YieldCurve is immutable; cannot modify '{name}'")
 
     @staticmethod
     def _rates_to_dfs(

@@ -99,15 +99,11 @@ def price_bond(
     curve: Optional[YieldCurve] = None,
 ) -> Dict[str, float]:
     """Price a single bond deterministically against ``market``."""
-    if market.valuation_date >= term_sheet.maturity_date:
-        raise InvalidDateRangeError(
-            f"valuation_date ({market.valuation_date}) must precede "
-            f"maturity_date ({term_sheet.maturity_date}) for bond {term_sheet.bond_id}"
-        )
-
     yc = curve if curve is not None else build_curve(market)
     schedule = generate_schedule(term_sheet, reference_rate=market.reference_rate)
     cfs, times = extract_future_cash_flows(term_sheet, schedule, market.valuation_date)
+    if cfs.size == 0:
+        return {"dirty_price": 0.0, "accrued_interest": 0.0, "clean_price": 0.0}
     dfs = yc.discount_factors(times)
     accrued = compute_accrued_interest(term_sheet, schedule, market.valuation_date)
     return price_cash_flows(cfs, dfs, accrued, face_value=term_sheet.face_value)
