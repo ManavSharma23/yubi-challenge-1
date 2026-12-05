@@ -127,3 +127,58 @@ def test_worst_case_negative_rates_matured_bond_and_schema_forbid(tmp_path):
     bad_json.write_text('{"market": {"valuation_date": "2026-01-01", "curve_nodes": [{"tenor_years": 1.0, "zero_rate": 0.05}]}, "bonds": [{"bond_id": "X", "issue_date": "2025-01-01", "maturity_date": "2027-01-01", "coupon_rte": 0.05}]}')
     with pytest.raises(PydanticValidationError):
         load_portfolio(bad_json)
+
+
+def test_regression_icma_accrued_curve_immutability_freq0_and_isda_mat():
+    from src.curves.interpolator import build_curve
+    from src.models.errors import ValidationError
+    from src.models.term_sheet import CouponType, StubType
+    from src.pricing.pricer import compute_accrued_interest
+    from src.schedules.generator import generate_schedule
+
+    # 1. ICMA long-stub accrued interest (Mar 1, 2025 -> Jan 1, 2026, settle Jun 1, 2025)
+    icma_bond = BondTermSheet(
+        bond_id="ICMA-ACC",
+        issue_date=date(2025, 3, 1),
+        maturity_date=date(2026, 1, 1),
+        face_value=100.0,
+        coupon_rate=0.06,
+        coupon_frequency=2,
+        day_count=DayCount.ACT_ACT_ICMA,
+        stub_type=StubType.LONG_FRONT,
+        roll_rule=RollRule.UNADJUSTED,
+    )
+    sched = generate_schedule(icma_bond)
+    acc = compute_accrued_interest(icma_bond, sched, date(2025, 6, 1))
+    assert acc == pytest.approx(1.524861878, abs=1e-4)
+
+    # 2. Cached curve arrays are read-only
+    market = MarketSnapshot(valuation_date=date(2025, 6, 1), curve_nodes=(CurveNode(1.0, 0.05),))
+    curve = build_curve(market)
+    with pytest.raises(ValueError):
+        curve.rates[0] = 0.99
+
+    # 3. Frequency 0 rejected for FIXED, FLOATING, STEP_UP
+    for ctype in (CouponType.FIXED, CouponType.FLOATING, CouponType.STEP_UP):
+        with pytest.raises(ValidationError):
+            BondTermSheet(
+                bond_id="FREQ0",
+                issue_date=date(2025, 1, 1),
+                maturity_date=date(2026, 1, 1),
+                coupon_type=ctype,
+                coupon_frequency=0,
+            )
+
+    # 4. 30/360 ISDA Feb maturity exception through schedule path
+    isda_bond = BondTermSheet(
+        bond_id="ISDA-FEB",
+        issue_date=date(2025, 1, 31),
+        maturity_date=date(2025, 2, 28),
+        face_value=100.0,
+        coupon_rate=0.06,
+        coupon_frequency=2,
+        day_count=DayCount.THIRTY_360_ISDA,
+        roll_rule=RollRule.UNADJUSTED,
+    )
+    isda_sched = generate_schedule(isda_bond)
+    assert isda_sched[0].year_frac == pytest.approx(28 / 360.0)
