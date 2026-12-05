@@ -92,9 +92,9 @@ class BondTermSheet:
         if self.coupon_type == CouponType.ZERO:
             if self.coupon_frequency != 0:
                 object.__setattr__(self, "coupon_frequency", 0)
-        elif self.coupon_frequency not in (0, 1, 2, 4, 12):
+        elif self.coupon_frequency not in (1, 2, 4, 12):
             raise ValidationError(
-                f"coupon_frequency must be one of (0, 1, 2, 4, 12), got {self.coupon_frequency}"
+                f"coupon_frequency must be one of (1, 2, 4, 12) for non-zero coupons, got {self.coupon_frequency}"
             )
         if not math.isfinite(self.amortization_pct) or not (0.0 <= self.amortization_pct <= 1.0):
             raise ValidationError(

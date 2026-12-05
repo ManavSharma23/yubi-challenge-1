@@ -156,6 +156,7 @@ def generate_schedule(
                 ref_start=accrual_start,
                 ref_end=accrual_end,
                 frequency=freq,
+                is_maturity=(idx == n_periods - 1),
             )
         rate = _effective_coupon_rate(term_sheet, accrual_start, reference_rate)
         coupon_amt = remaining_notional * rate * tau

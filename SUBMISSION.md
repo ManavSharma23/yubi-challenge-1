@@ -1,6 +1,6 @@
 Submission Header: Problem 1 — High-Precision Bond Pricing Engine
-Candidate Name: [Your Full Name]
-Institution & Roll Identifier: [College Name | Roll Number]
+Candidate Name: Manav Sharma
+Institution & Roll Identifier: VIT Bhopal | 23BCE11002
 GitHub Repository Link: https://github.com/ManavSharma23/yubi-challenge-1.git
 Target Commit Hash: [Exact 7-to-40 Character Git Commit SHA]
 
@@ -16,7 +16,7 @@ Construct a deterministic, stateless, high-throughput bond pricing engine capabl
 The engine exposes a single-command CLI (`python -m src.engine.cli --input data/sample_portfolio.json --output out/valuation_report.json --benchmark --stress-n 10000`). Inputs are validated against strict Pydantic v2 schemas (`PortfolioInputSchema`), and outputs emit per-bond valuation records (`dirty_price`, `accrued_interest`, `clean_price`, `ytm`, `z_spread`, `macaulay_duration`, `modified_duration`, `convexity`, `dv01`, `demanded_quantity`, `clearing_price`, `yield_elasticity`) alongside environment and latency telemetry.
 
 ## 4. System Architecture & Technical Approach
-- **Formulation:** Exact `datetime.date` year fractions ($\tau$), piecewise log-linear discount-factor interpolation ($DF(t) > 0$, flat extrapolation beyond the last tenor), present-value discounting ($P_{\text{dirty}} = \sum CF_i \cdot DF(t_i)$), clean/accrued decomposition ($P_{\text{clean}} = P_{\text{dirty}} - AI$), bracketed Brent root-finding (`scipy.optimize.brentq` on $[-0.50, 2.00]$, residual $< 10^{-10}$) for YTM/Z-spread, and constant-elasticity demand $Q(P) = Q_0 (P/P_0)^{-\varepsilon}$ ($\varepsilon > 0$) with clearing price $P_{\text{clear}} = P_0 (Q_{\text{target}}/Q_0)^{-1/\varepsilon}$ and positive yield elasticity $\eta_y = +\varepsilon D_{\text{mod}} y$.
+- **Formulation:** Exact `datetime.date` year fractions ($\tau$), piecewise log-linear discount-factor interpolation ($DF(t) > 0$, flat extrapolation beyond the last tenor), present-value discounting ($P_{\text{dirty}} = \sum CF_i \cdot DF(t_i)$), clean/accrued decomposition ($P_{\text{clean}} = P_{\text{dirty}} - AI$), bracketed Brent root-finding (`scipy.optimize.brentq` on $[-0.50, 2.00]$, residual $< 10^{-10}$) for YTM/Z-spread, flat-reference-rate FRN coupons, and constant-elasticity demand $Q(P) = Q_0 (P/P_0)^{-\varepsilon}$ ($\varepsilon > 0$) with clearing price $P_{\text{clear}} = P_0 (Q_{\text{target}}/Q_0)^{-1/\varepsilon}$ and first-order duration-approximated yield elasticity $\eta_y \approx +\varepsilon D_{\text{mod}} y$.
 - **Primitives:** Frozen `@dataclass(frozen=True)` models for thread-safe immutability, `@lru_cache` memoization for schedules and curves, and vectorized NumPy `einsum` batch discounting.
 
 ## 5. Invariants, Concurrency & Edge Conditions

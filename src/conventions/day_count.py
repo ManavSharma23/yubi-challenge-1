@@ -49,6 +49,7 @@ def year_fraction(
     ref_start: Optional[date] = None,
     ref_end: Optional[date] = None,
     frequency: int = 2,
+    is_maturity: bool = False,
 ) -> float:
     """Compute exact year fraction tau between ``d1`` and ``d2`` under ``basis``."""
     if d2 < d1:
@@ -80,7 +81,7 @@ def year_fraction(
         y2, m2, day2 = d2.year, d2.month, d2.day
         if day1 == 31 or _is_last_day_of_feb(d1):
             day1 = 30
-        if day2 == 31 or _is_last_day_of_feb(d2):
+        if day2 == 31 or (_is_last_day_of_feb(d2) and not is_maturity):
             day2 = 30
         return (360 * (y2 - y1) + 30 * (m2 - m1) + (day2 - day1)) / 360.0
 
