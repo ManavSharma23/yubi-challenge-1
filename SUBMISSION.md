@@ -1,8 +1,12 @@
 Submission Header: Problem 1 — High-Precision Bond Pricing Engine
+
 Candidate Name: Manav Sharma
+
 Institution & Roll Identifier: VIT Bhopal | 23BCE11002
+
 GitHub Repository Link: https://github.com/ManavSharma23/yubi-challenge-1.git
-Target Commit Hash: [Exact 7-to-40 Character Git Commit SHA]
+
+Target Commit Hash: bef826f
 
 ## 1. Problem Definition
 Construct a deterministic, stateless, high-throughput bond pricing engine capable of parsing complex term-sheet conventions, holiday calendars, day-count fractions, multi-period cash-flow schedules, yield/discount curves, and price elasticity of demand without sacrificing numerical accuracy or reproducibility under unseen stress workloads.
