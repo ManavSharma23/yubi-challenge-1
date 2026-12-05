@@ -33,14 +33,24 @@ def compute_accrued_interest(
             accrued_raw = period.notional_start * period.coupon_rate * period.year_frac
             return (accrued_raw / term_sheet.face_value) * 100.0
         if period.accrual_start <= settlement_date < period.accrual_end:
-            tau_acc = year_fraction(
-                period.accrual_start,
-                settlement_date,
-                term_sheet.day_count,
-                ref_start=period.accrual_start,
-                ref_end=period.accrual_end,
-                frequency=max(term_sheet.coupon_frequency, 1),
-            )
+            if period.icma_sub_periods:
+                tau_acc = sum(
+                    year_fraction(
+                        sub_s, min(settlement_date, sub_e), term_sheet.day_count,
+                        ref_start=ref_s, ref_end=ref_e, frequency=max(term_sheet.coupon_frequency, 1),
+                    )
+                    for sub_s, sub_e, ref_s, ref_e in period.icma_sub_periods
+                    if sub_s < settlement_date
+                )
+            else:
+                tau_acc = year_fraction(
+                    period.accrual_start,
+                    settlement_date,
+                    term_sheet.day_count,
+                    ref_start=period.accrual_start,
+                    ref_end=period.accrual_end,
+                    frequency=max(term_sheet.coupon_frequency, 1),
+                )
             accrued_raw = period.notional_start * period.coupon_rate * tau_acc
             return (accrued_raw / term_sheet.face_value) * 100.0
 

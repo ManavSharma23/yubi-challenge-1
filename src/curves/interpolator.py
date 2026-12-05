@@ -29,6 +29,8 @@ class YieldCurve:
         self.rates = rates
         self.dfs = self._rates_to_dfs(rates, tenors, snapshot.compounding)
         self.log_dfs = np.log(self.dfs)
+        for arr in (self.tenors, self.rates, self.dfs, self.log_dfs):
+            arr.flags.writeable = False
 
     @staticmethod
     def _rates_to_dfs(

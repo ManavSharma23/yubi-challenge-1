@@ -31,6 +31,9 @@ def evaluate_elasticity(
     # so yield elasticity eta_y = (dQ/dy)*(y/Q) = +epsilon * D_mod * y > 0.
     yield_elasticity = params.epsilon * modified_duration * ytm
 
+    if not (math.isfinite(demanded_qty) and math.isfinite(clearing_price) and math.isfinite(yield_elasticity)):
+        raise ElasticityParameterError("Elasticity calculation overflowed/underflowed to non-finite value")
+
     return {
         "demanded_quantity": float(demanded_qty),
         "clearing_price": float(clearing_price),

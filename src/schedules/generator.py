@@ -25,6 +25,7 @@ class CashFlowPeriod:
     principal_redemption: float
     coupon_amount: float
     total_cash_flow: float
+    icma_sub_periods: Tuple[Tuple[date, date, date, date], ...] = ()
 
 
 def _build_unadjusted_dates(
@@ -124,6 +125,7 @@ def generate_schedule(
 
         freq = max(term_sheet.coupon_frequency, 1)
         months_step = 12 // freq
+        icma_subs: List[Tuple[date, date, date, date]] = []
         if term_sheet.day_count.value == "ACT/ACT ICMA" and term_sheet.coupon_frequency > 0:
             # ICMA splits long stubs into notional regular periods
             if term_sheet.stub_type in (StubType.SHORT_BACK, StubType.LONG_BACK):
@@ -132,6 +134,7 @@ def generate_schedule(
                 while cur_s < accrual_end:
                     cur_e = add_months(cur_s, months_step, preserve_eom=is_end_of_month(accrual_start))
                     sub_e = min(cur_e, accrual_end)
+                    icma_subs.append((cur_s, sub_e, cur_s, cur_e))
                     tau += year_fraction(
                         cur_s, sub_e, term_sheet.day_count,
                         ref_start=cur_s, ref_end=cur_e, frequency=freq,
@@ -143,11 +146,13 @@ def generate_schedule(
                 while cur_e > accrual_start:
                     cur_s = add_months(cur_e, -months_step, preserve_eom=is_end_of_month(accrual_end))
                     sub_s = max(cur_s, accrual_start)
+                    icma_subs.append((sub_s, cur_e, cur_s, cur_e))
                     tau += year_fraction(
                         sub_s, cur_e, term_sheet.day_count,
                         ref_start=cur_s, ref_end=cur_e, frequency=freq,
                     )
                     cur_e = cur_s
+                icma_subs.reverse()
         else:
             tau = year_fraction(
                 accrual_start,
@@ -179,6 +184,7 @@ def generate_schedule(
                 principal_redemption=redemption,
                 coupon_amount=coupon_amt,
                 total_cash_flow=total_cf,
+                icma_sub_periods=tuple(icma_subs),
             )
         )
         remaining_notional = max(0.0, remaining_notional - redemption)
